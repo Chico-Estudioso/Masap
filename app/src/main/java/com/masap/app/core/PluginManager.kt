@@ -52,6 +52,18 @@ class PluginManager private constructor(appContext: Context) {
         }
     }
 
+    /** Avisa a los plugins activos de que la app volvió a primer plano. */
+    fun dispatchForeground() {
+        for (plugin in registry.values) {
+            if (!isEnabled(plugin.id)) continue
+            try {
+                plugin.onForeground(appContext)
+            } catch (t: Throwable) {
+                Log.e(TAG, "El plugin ${plugin.id} falló: ${t.message}", t)
+            }
+        }
+    }
+
     private fun loadEnabled(): Set<String> {
         val stored = prefs.getStringSet(KEY_ENABLED, null) ?: return DEFAULT_ENABLED
         return stored.toSet()

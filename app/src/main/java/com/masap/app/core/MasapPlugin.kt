@@ -1,5 +1,8 @@
 package com.masap.app.core
 
+import android.content.Context
+import android.content.Intent
+
 /** Grupo al que pertenece un plugin. Solo se usa para ordenar y mostrar en la interfaz. */
 enum class PluginCategory(val label: String) {
     PRIVACY("Privacidad"),
@@ -24,6 +27,18 @@ data class NotificationEvent(
     val isSummary: Boolean
 )
 
+/** Lo que la interfaz debe mostrar para configurar un plugin. */
+data class PluginSetup(
+    val statusText: String? = null,
+    val actionLabel: String? = null,
+    val action: SetupAction? = null
+)
+
+sealed interface SetupAction {
+    /** Abre una pantalla del sistema y devuelve el resultado a [MasapPlugin.onSetupResult]. */
+    data class LaunchForResult(val intent: Intent) : SetupAction
+}
+
 /**
  * Contrato de un plugin de Masap.
  *
@@ -39,4 +54,13 @@ interface MasapPlugin {
     val version: String get() = "1.0"
 
     fun onNotification(event: NotificationEvent, context: PluginContext) {}
+
+    /** Devuelve la configuración que el plugin necesita, o null si no necesita ninguna. */
+    fun setup(context: Context): PluginSetup? = null
+
+    /** Recibe el resultado de una pantalla abierta con [SetupAction.LaunchForResult]. */
+    fun onSetupResult(context: Context, resultCode: Int, data: Intent?) {}
+
+    /** Se llama cuando la app vuelve a primer plano. Útil para tareas sin notificación. */
+    fun onForeground(context: Context) {}
 }

@@ -19,6 +19,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +36,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.masap.app.core.PluginManager
 import com.masap.app.ui.theme.MasapTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
@@ -66,10 +69,17 @@ private fun MasapRoot(openDeleted: Boolean) {
     var tab by rememberSaveable { mutableIntStateOf(if (openDeleted) 1 else 0) }
     var listenerEnabled by remember { mutableStateOf(isNotificationAccessGranted(context)) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var setupRefreshKey by remember { mutableIntStateOf(0) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         listenerEnabled = isNotificationAccessGranted(context)
         refreshKey++
+    }
+
+    // Avisa a los plugins activos al volver a la app (por ejemplo, para copiar estados).
+    LaunchedEffect(refreshKey) {
+        withContext(Dispatchers.IO) { manager.dispatchForeground() }
+        setupRefreshKey++
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -106,13 +116,15 @@ private fun MasapRoot(openDeleted: Boolean) {
                     plugins = manager.plugins(),
                     enabledIds = enabled,
                     listenerEnabled = listenerEnabled,
+                    setupRefreshKey = setupRefreshKey,
                     onToggle = ::togglePlugin,
                     onOpenNotificationSettings = {
                         context.startActivity(
                             Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
-                    }
+                    },
+                    onSetupChanged = { refreshKey++ }
                 )
                 MasapTab.DELETED -> DeletedTab(refreshKey = refreshKey)
             }

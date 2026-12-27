@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.masap.app.core.PluginManager
 import com.masap.app.plugins.deleted.DeletedMessagesPlugin
+import com.masap.app.plugins.status.StatusSaverPlugin
 
 class MasapApp : Application() {
 
@@ -13,6 +14,7 @@ class MasapApp : Application() {
         super.onCreate()
         PluginManager.getInstance(this).apply {
             register(DeletedMessagesPlugin())
+            register(StatusSaverPlugin())
         }
         createNotificationChannels()
     }

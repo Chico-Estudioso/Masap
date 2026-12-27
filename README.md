@@ -4,14 +4,21 @@ Suite de plugins para WhatsApp, sin root y sin anuncios. Es una app Android que 
 las notificaciones de WhatsApp y ofrece funciones extra que se activan o desactivan
 una por una.
 
-## Estado actual (v0.1)
+## Estado actual
 
-- **Núcleo de plugins**: registro de plugins, activar/desactivar y reparto de
-  notificaciones. Un fallo en un plugin no afecta a los demás.
+- **Núcleo de plugins**: registro de plugins, activar/desactivar, reparto de
+  notificaciones y configuración por plugin. Un fallo en un plugin no afecta a
+  los demás.
 - **Plugin "Mensajes borrados"**: guarda cada mensaje que llega por notificación.
   Cuando WhatsApp avisa con "Se eliminó este mensaje" (o su versión en inglés u
   otros idiomas), busca el original guardado, lo marca como borrado y muestra un
   aviso. La pestaña "Borrados" muestra la lista.
+- **Plugin "Guardador de estados"**: el usuario elige la carpeta oculta
+  `.Statuses` de WhatsApp con el selector de carpetas de Android. Al volver a
+  Masap, copia a la galería (`Pictures/Masap Estados` y `Movies/Masap Estados`)
+  los estados nuevos que haya en esa carpeta.
+
+Mínimo de Android: 10 (API 29).
 
 ## Cómo funciona
 
@@ -24,6 +31,9 @@ una por una.
 - Necesita que WhatsApp muestre la vista previa del mensaje en la notificación.
 - No puede capturar mensajes "ver una vez". Eso necesitará la fase 2 (módulo con
   root).
+- El guardador de estados solo ve los estados que WhatsApp ya guardó en
+  `.Statuses` (es decir, los que ya viste). Al cambiar de carpeta se reinicia la
+  lista de archivos copiados, pero no se borra lo que ya está en la galería.
 
 ## Estructura
 
@@ -37,8 +47,10 @@ app/src/main/java/com/masap/app/
 ├── data/
 │   └── MasapDatabase.kt         SQLite local (mensajes capturados)
 ├── plugins/
-│   └── deleted/
-│       └── DeletedMessagesPlugin.kt
+│   ├── deleted/
+│   │   └── DeletedMessagesPlugin.kt
+│   └── status/
+│       └── StatusSaverPlugin.kt
 ├── service/
 │   └── MasapNotificationListener.kt
 └── ui/
@@ -51,8 +63,9 @@ app/src/main/java/com/masap/app/
 ## Añadir un plugin
 
 1. Crea una clase que implemente `MasapPlugin` en `plugins/<nombre>/`.
-2. Haz algo en `onNotification(event, context)`.
-3. Regístrala en `MasapApp.onCreate()` con `PluginManager.getInstance(this).register(...)`.
+2. Haz algo en `onNotification(event, context)` o en `onForeground(context)`.
+3. Si necesita configuración, devuélvela en `setup(context)` usando `PluginSetup`.
+4. Regístrala en `MasapApp.onCreate()` con `PluginManager.getInstance(this).register(...)`.
 
 ## Compilar
 
