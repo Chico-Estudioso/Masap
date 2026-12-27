@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Masap</string>
+    <string name="channel_deleted_name">Mensajes borrados</string>
+    <string name="channel_deleted_desc">Avisos cuando alguien borra un mensaje en WhatsApp</string>
+</resources>
