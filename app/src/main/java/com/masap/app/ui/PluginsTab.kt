@@ -41,7 +41,8 @@ fun PluginsTab(
     setupRefreshKey: Int,
     onToggle: (String, Boolean) -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onSetupChanged: () -> Unit
+    onSetupChanged: () -> Unit,
+    onPinSetup: (MasapPlugin) -> Unit
 ) {
     val context = LocalContext.current
     var pendingPlugin by remember { mutableStateOf<MasapPlugin?>(null) }
@@ -86,6 +87,7 @@ fun PluginsTab(
                                 pendingPlugin = plugin
                                 launcher.launch(action.intent)
                             }
+                            SetupAction.Pin -> onPinSetup(plugin)
                         }
                     }
                 )

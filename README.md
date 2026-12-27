@@ -22,6 +22,9 @@ una por una.
   texto anterior y el nuevo, y muestra un aviso. La pestaña "Editados" muestra
   el historial. Es experimental: depende de que WhatsApp conserve la hora del
   mensaje al editarlo.
+- **Plugin "Bloqueo con PIN"**: pide un PIN de 4 a 6 dígitos al abrir Masap.
+  El PIN se guarda como hash (SHA-256), no en texto plano. Al salir de la app
+  se vuelve a bloquear.
 
 Mínimo de Android: 10 (API 29).
 
@@ -56,6 +59,8 @@ app/src/main/java/com/masap/app/
 │   │   └── DeletedMessagesPlugin.kt
 │   ├── edited/
 │   │   └── EditedMessagesPlugin.kt
+│   ├── pin/
+│   │   └── PinLockPlugin.kt
 │   └── status/
 │       └── StatusSaverPlugin.kt
 ├── service/
@@ -66,6 +71,7 @@ app/src/main/java/com/masap/app/
     ├── DeletedTab.kt
     ├── EditedTab.kt
     ├── Format.kt
+    ├── PinDialogs.kt
     └── theme/Theme.kt
 ```
 

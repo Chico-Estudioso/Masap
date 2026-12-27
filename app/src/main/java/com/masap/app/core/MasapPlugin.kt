@@ -37,6 +37,9 @@ data class PluginSetup(
 sealed interface SetupAction {
     /** Abre una pantalla del sistema y devuelve el resultado a [MasapPlugin.onSetupResult]. */
     data class LaunchForResult(val intent: Intent) : SetupAction
+
+    /** La interfaz pide crear o cambiar el PIN del bloqueo. */
+    data object Pin : SetupAction
 }
 
 /**

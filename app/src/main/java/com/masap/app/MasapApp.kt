@@ -7,6 +7,7 @@ import android.os.Build
 import com.masap.app.core.PluginManager
 import com.masap.app.plugins.deleted.DeletedMessagesPlugin
 import com.masap.app.plugins.edited.EditedMessagesPlugin
+import com.masap.app.plugins.pin.PinLockPlugin
 import com.masap.app.plugins.status.StatusSaverPlugin
 
 class MasapApp : Application() {
@@ -17,6 +18,7 @@ class MasapApp : Application() {
             register(DeletedMessagesPlugin())
             register(EditedMessagesPlugin())
             register(StatusSaverPlugin())
+            register(PinLockPlugin())
         }
         createNotificationChannels()
     }
