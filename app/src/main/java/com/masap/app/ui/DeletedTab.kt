@@ -30,8 +30,6 @@ import com.masap.app.data.CapturedMessage
 import com.masap.app.data.MasapDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
 
 @Composable
 fun DeletedTab(refreshKey: Int) {
@@ -131,6 +129,3 @@ private fun DeletedMessageCard(message: CapturedMessage) {
         }
     }
 }
-
-private fun formatDate(millis: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(millis))

@@ -45,28 +45,34 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MasapTheme {
-                MasapRoot(openDeleted = intent.getBooleanExtra(EXTRA_OPEN_DELETED, false))
+                MasapRoot(openTab = intent.getIntExtra(EXTRA_OPEN_TAB, TAB_PLUGINS))
             }
         }
     }
 
     companion object {
-        const val EXTRA_OPEN_DELETED = "open_deleted"
+        const val EXTRA_OPEN_TAB = "open_tab"
+        const val TAB_PLUGINS = 0
+        const val TAB_DELETED = 1
+        const val TAB_EDITED = 2
     }
 }
 
 private enum class MasapTab(val label: String) {
     PLUGINS("Plugins"),
-    DELETED("Borrados")
+    DELETED("Borrados"),
+    EDITED("Editados")
 }
 
 @Composable
-private fun MasapRoot(openDeleted: Boolean) {
+private fun MasapRoot(openTab: Int) {
     val context = LocalContext.current
     val manager = remember { PluginManager.getInstance(context) }
     val enabled by manager.enabled.collectAsState()
 
-    var tab by rememberSaveable { mutableIntStateOf(if (openDeleted) 1 else 0) }
+    var tab by rememberSaveable {
+        mutableIntStateOf(openTab.coerceIn(0, MasapTab.entries.lastIndex))
+    }
     var listenerEnabled by remember { mutableStateOf(isNotificationAccessGranted(context)) }
     var refreshKey by remember { mutableIntStateOf(0) }
     var setupRefreshKey by remember { mutableIntStateOf(0) }
@@ -127,6 +133,7 @@ private fun MasapRoot(openDeleted: Boolean) {
                     onSetupChanged = { refreshKey++ }
                 )
                 MasapTab.DELETED -> DeletedTab(refreshKey = refreshKey)
+                MasapTab.EDITED -> EditedTab(refreshKey = refreshKey)
             }
         }
     }

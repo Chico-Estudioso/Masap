@@ -19,6 +19,16 @@ data class CapturedMessage(
     val deletedAt: Long?
 )
 
+/** Un cambio de texto detectado en un mensaje ya guardado. */
+data class CapturedEdit(
+    val id: Long,
+    val chat: String,
+    val sender: String,
+    val oldText: String,
+    val newText: String,
+    val editedAt: Long
+)
+
 /** Base de datos local de Masap. Guarda los mensajes capturados por los plugins. */
 class MasapDatabase private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
@@ -44,9 +54,27 @@ class MasapDatabase private constructor(context: Context) :
         db.execSQL(
             "CREATE UNIQUE INDEX idx_messages_unique ON messages(chat, sender, text, time)"
         )
+        createEditsTable(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) createEditsTable(db)
+    }
+
+    private fun createEditsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS edits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat TEXT NOT NULL,
+                sender TEXT NOT NULL DEFAULT '',
+                old_text TEXT NOT NULL,
+                new_text TEXT NOT NULL,
+                edited_at INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
 
     /** Guarda un mensaje. Devuelve false si ya existía. */
     @Synchronized
@@ -123,6 +151,91 @@ class MasapDatabase private constructor(context: Context) :
         bump()
     }
 
+    /**
+     * Detecta si un mensaje con el mismo chat, remitente y hora cambió de texto.
+     * Si es así, guarda el texto anterior en el historial y deja una sola fila
+     * con el texto nuevo. Devuelve el cambio o null si no hay cambio.
+     */
+    @Synchronized
+    fun recordEdit(chat: String, sender: String, time: Long, newText: String): CapturedEdit? {
+        val db = writableDatabase
+        val rows = mutableListOf<CapturedMessage>()
+        db.query(
+            "messages",
+            COLUMNS,
+            "chat = ? AND sender = ? AND time = ?",
+            arrayOf(chat, sender, time.toString()),
+            null,
+            null,
+            "id ASC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) rows += cursor.toMessage()
+        }
+        if (rows.isEmpty()) return null
+        // Si ya existe una fila con el texto nuevo, el cambio ya se registró.
+        if (rows.any { it.text == newText }) return null
+
+        val keep = rows.last()
+        val oldText = keep.text
+        val now = System.currentTimeMillis()
+
+        for (row in rows) {
+            if (row.id != keep.id) db.delete("messages", "id = ?", arrayOf(row.id.toString()))
+        }
+        val values = ContentValues().apply { put("text", newText) }
+        db.update("messages", values, "id = ?", arrayOf(keep.id.toString()))
+
+        val editValues = ContentValues().apply {
+            put("chat", chat)
+            put("sender", sender)
+            put("old_text", oldText)
+            put("new_text", newText)
+            put("edited_at", now)
+        }
+        val editId = db.insert("edits", null, editValues)
+        bump()
+        return CapturedEdit(
+            id = editId,
+            chat = chat,
+            sender = sender,
+            oldText = oldText,
+            newText = newText,
+            editedAt = now
+        )
+    }
+
+    /** Historial de mensajes editados. Los más recientes primero. */
+    fun getEdits(): List<CapturedEdit> {
+        val result = mutableListOf<CapturedEdit>()
+        readableDatabase.query(
+            "edits",
+            arrayOf("id", "chat", "sender", "old_text", "new_text", "edited_at"),
+            null,
+            null,
+            null,
+            null,
+            "edited_at DESC, id DESC"
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += CapturedEdit(
+                    id = cursor.getLong(cursor.getColumnIndexOrThrow("id")),
+                    chat = cursor.getString(cursor.getColumnIndexOrThrow("chat")),
+                    sender = cursor.getString(cursor.getColumnIndexOrThrow("sender")),
+                    oldText = cursor.getString(cursor.getColumnIndexOrThrow("old_text")),
+                    newText = cursor.getString(cursor.getColumnIndexOrThrow("new_text")),
+                    editedAt = cursor.getLong(cursor.getColumnIndexOrThrow("edited_at"))
+                )
+            }
+        }
+        return result
+    }
+
+    @Synchronized
+    fun clearEdits() {
+        writableDatabase.delete("edits", null, null)
+        bump()
+    }
+
     private fun bump() {
         dataVersion.value = dataVersion.value + 1
     }
@@ -141,7 +254,7 @@ class MasapDatabase private constructor(context: Context) :
 
     companion object {
         private const val DB_NAME = "masap.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         private val COLUMNS = arrayOf(
             "id", "chat", "sender", "text", "time", "captured_at", "deleted", "deleted_at"
         )

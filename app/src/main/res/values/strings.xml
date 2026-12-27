@@ -2,4 +2,6 @@
     <string name="app_name">Masap</string>
     <string name="channel_deleted_name">Mensajes borrados</string>
     <string name="channel_deleted_desc">Avisos cuando alguien borra un mensaje en WhatsApp</string>
+    <string name="channel_edits_name">Mensajes editados</string>
+    <string name="channel_edits_desc">Avisos cuando alguien edita un mensaje en WhatsApp</string>
 </resources>

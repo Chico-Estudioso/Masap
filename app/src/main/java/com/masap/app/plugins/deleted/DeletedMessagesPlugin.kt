@@ -87,7 +87,7 @@ class DeletedMessagesPlugin : MasapPlugin {
             0,
             Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                putExtra(MainActivity.EXTRA_OPEN_DELETED, true)
+                putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_DELETED)
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

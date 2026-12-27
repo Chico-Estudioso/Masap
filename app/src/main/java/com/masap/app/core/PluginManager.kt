@@ -72,7 +72,7 @@ class PluginManager private constructor(appContext: Context) {
     companion object {
         private const val TAG = "Masap"
         private const val KEY_ENABLED = "enabled_plugin_ids"
-        private val DEFAULT_ENABLED = setOf("deleted_messages")
+        private val DEFAULT_ENABLED = setOf("deleted_messages", "edited_messages")
 
         @Volatile
         private var instance: PluginManager? = null

@@ -17,6 +17,11 @@ una por una.
   `.Statuses` de WhatsApp con el selector de carpetas de Android. Al volver a
   Masap, copia a la galería (`Pictures/Masap Estados` y `Movies/Masap Estados`)
   los estados nuevos que haya en esa carpeta.
+- **Plugin "Historial de editados"**: compara cada mensaje que llega con el
+  guardado para el mismo chat, remitente y hora. Si el texto cambió, guarda el
+  texto anterior y el nuevo, y muestra un aviso. La pestaña "Editados" muestra
+  el historial. Es experimental: depende de que WhatsApp conserve la hora del
+  mensaje al editarlo.
 
 Mínimo de Android: 10 (API 29).
 
@@ -49,6 +54,8 @@ app/src/main/java/com/masap/app/
 ├── plugins/
 │   ├── deleted/
 │   │   └── DeletedMessagesPlugin.kt
+│   ├── edited/
+│   │   └── EditedMessagesPlugin.kt
 │   └── status/
 │       └── StatusSaverPlugin.kt
 ├── service/
@@ -57,6 +64,8 @@ app/src/main/java/com/masap/app/
     ├── MainActivity.kt
     ├── PluginsTab.kt
     ├── DeletedTab.kt
+    ├── EditedTab.kt
+    ├── Format.kt
     └── theme/Theme.kt
 ```
 
