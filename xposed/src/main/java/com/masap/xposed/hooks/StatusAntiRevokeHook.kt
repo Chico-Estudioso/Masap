@@ -1,6 +1,7 @@
 package com.masap.xposed.hooks
 
 import com.masap.xposed.DexFinder
+import com.masap.xposed.HookTargets
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import org.luckypray.dexkit.query.enums.StringMatchType
@@ -21,8 +22,9 @@ object StatusAntiRevokeHook {
     fun install(find: DexFinder, classLoader: ClassLoader): String {
         val statusKeyClass = find.findClasses {
             matcher {
-                addUsingString("Key(id=")
-                addUsingString("senderJid")
+                for (text in HookTargets.statusKeyStrings) {
+                    addUsingString(text)
+                }
             }
         }.firstOrNull()?.getInstance(classLoader)
             ?: error("no se encontro la clave de estado")
@@ -30,12 +32,8 @@ object StatusAntiRevokeHook {
         val revokeClass = find.findClasses {
             matcher {
                 anyOf {
-                    match { usingStrings("RevokeStatusManager/failed") }
-                    match {
-                        addUsingString(
-                            "RevokeStatusManager/cannot resolve authenticated revoke poster",
-                            StringMatchType.StartsWith
-                        )
+                    for (text in HookTargets.revokeStatusStrings) {
+                        match { addUsingString(text, StringMatchType.Contains) }
                     }
                 }
             }

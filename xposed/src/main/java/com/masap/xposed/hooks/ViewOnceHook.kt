@@ -1,30 +1,42 @@
 package com.masap.xposed.hooks
 
 import com.masap.xposed.DexFinder
+import com.masap.xposed.HookTargets
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import org.luckypray.dexkit.query.enums.StringMatchType
+import org.luckypray.dexkit.result.MethodData
 import java.lang.reflect.Method
 
 /**
  * Ver una vez sin limite.
  *
  * WhatsApp guarda el estado "ya visto" de un mensaje de ver una vez. La
- * consulta busca el metodo que escribe ese estado (marcado con el texto
- * INSERT_VIEW_ONCE_SQL) y luego busca las clases que implementan la interfaz
- * que usa para cambiarlo. El gancho cambia el valor 1 (visto) por 0 (no visto).
+ * consulta busca el metodo que escribe ese estado (marcado con un texto de
+ * HookTargets.viewOnceAnchors) y luego busca las clases que implementan la
+ * interfaz que usa para cambiarlo. El gancho cambia el valor 1 (visto) por
+ * 0 (no visto).
  */
 object ViewOnceHook {
 
     fun install(find: DexFinder, classLoader: ClassLoader): String {
-        val anchor = find.findMethods {
-            matcher {
-                addUsingString("INSERT_VIEW_ONCE_SQL", StringMatchType.Contains)
+        var anchor: MethodData? = null
+        var matched = ""
+        for (text in HookTargets.viewOnceAnchors) {
+            anchor = find.findMethods {
+                matcher {
+                    addUsingString(text, StringMatchType.Contains)
+                }
+            }.firstOrNull()
+            if (anchor != null) {
+                matched = text
+                break
             }
-        }.firstOrNull() ?: error("no se encontro el metodo de ver una vez")
+        }
+        val found = anchor ?: error("no se encontro el metodo de ver una vez")
 
         val targets = LinkedHashSet<Method>()
-        for (invoked in anchor.invokes) {
+        for (invoked in found.invokes) {
             val method = runCatching { invoked.getMethodInstance(classLoader) }.getOrNull() ?: continue
             val iface = method.declaringClass
             if (!iface.isInterface || iface.methods.size != 2) continue
@@ -61,6 +73,6 @@ object ViewOnceHook {
         for (target in targets) {
             XposedBridge.hookMethod(target, hook)
         }
-        return "ver una vez: ${targets.size} metodo(s)"
+        return "ver una vez: ${targets.size} metodo(s) con \"$matched\""
     }
 }

@@ -42,8 +42,12 @@ class SettingsActivity : Activity() {
         addSwitch(content, prefs, ModulePrefs.KEY_HIDE_TICKS, "Ocultar ticks azules (confirmacion de lectura)")
         addSwitch(content, prefs, ModulePrefs.KEY_ANTI_REVOKE_STATUS, "Conservar estados borrados por su autor")
 
+        val version = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull() ?: "?"
         content.addView(TextView(this).apply {
-            text = "Si un cambio no funciona, revisa el registro de LSPosed y busca las lineas con \"Masap:\"."
+            text = "Version $version. " +
+                "Si un cambio no funciona, revisa el registro de LSPosed y busca las lineas con \"Masap:\"."
             textSize = 12f
             setPadding(0, dp(16), 0, 0)
         })

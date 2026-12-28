@@ -48,6 +48,23 @@ textos, porque los nombres cambian en cada versión. Si WhatsApp cambia esos
 textos, el gancho falla y se registra en el log de LSPosed con el prefijo
 `Masap:`.
 
+### Actualizar cuando cambie WhatsApp
+
+Todos los textos y nombres que buscan los ganchos están en un solo archivo:
+`xposed/src/main/java/com/masap/xposed/HookTargets.kt`. Cada gancho prueba los
+valores de su lista en orden y usa el primero que encuentra algo, así que para
+arreglar un gancho roto basta con añadir el texto nuevo al principio de la lista
+correspondiente, sin tocar el código del gancho.
+
+Pasos:
+
+1. Abre WhatsApp con la versión nueva, revisa el log de LSPosed con el prefijo
+   `Masap:` y mira qué gancho falló.
+2. Busca en el APK de WhatsApp el texto nuevo (por ejemplo con jadx) y añádelo a
+   la lista del archivo `HookTargets.kt`.
+3. Sube `versionCode` y `versionName` en `xposed/build.gradle.kts`.
+4. Compila (`./gradlew :xposed:assembleDebug`) e instala el APK nuevo.
+
 La app "Masap Fase 2" abre una pantalla con interruptores (todos activados por
 omisión). Al cambiar uno, fuerza la detención de WhatsApp y ábrelo de nuevo.
 
@@ -129,6 +146,7 @@ app/src/main/java/com/masap/app/
 xposed/src/main/java/com/masap/xposed/
 ├── MasapXposed.kt               Entrada LSPosed: carga la configuración y los ganchos
 ├── DexFinder.kt                 Búsqueda de clases/métodos de WhatsApp con DexKit
+├── HookTargets.kt               Textos de búsqueda de los ganchos (fáciles de actualizar)
 ├── ModulePrefs.kt               Nombres de preferencias y claves
 ├── SettingsActivity.kt          Pantalla de interruptores del módulo
 └── hooks/
