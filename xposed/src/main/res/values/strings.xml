@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Masap Fase 2</string>
+    <string name="xposed_description">Masap Fase 2: ver una vez sin límite, ocultar escribiendo, última vez y ticks, y anti-borrado de estados en WhatsApp. Requiere LSPosed y root.</string>
+</resources>

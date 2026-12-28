@@ -28,6 +28,58 @@ una por una.
 
 Mínimo de Android: 10 (API 29).
 
+## Fase 2: módulo LSPosed (con root)
+
+Masap tiene un segundo módulo aparte, `xposed/`, que se instala como módulo de
+LSPosed y trabaja dentro de WhatsApp. No es parte de la app sin root. Ofrece:
+
+- **Ver una vez sin límite**: el mensaje de ver una vez se puede abrir más de
+  una vez; WhatsApp no lo marca como visto.
+- **Ocultar "escribiendo..." y "grabando..."**: no se envía el aviso de que
+  estás escribiendo ni grabando audio.
+- **Ocultar última vez y "en línea"**: no se envía tu cambio de presencia.
+- **Ocultar ticks azules**: no se envía la confirmación de lectura. Los ticks
+  grises de entrega no se tocan en esta versión.
+- **Conservar estados borrados**: si alguien borra su estado, sigue visible en
+  tu teléfono.
+
+Los ganchos usan DexKit para encontrar métodos internos de WhatsApp por sus
+textos, porque los nombres cambian en cada versión. Si WhatsApp cambia esos
+textos, el gancho falla y se registra en el log de LSPosed con el prefijo
+`Masap:`.
+
+La app "Masap Fase 2" abre una pantalla con interruptores (todos activados por
+omisión). Al cambiar uno, fuerza la detención de WhatsApp y ábrelo de nuevo.
+
+### Compilar el módulo
+
+```bash
+./gradlew :xposed:assembleDebug
+```
+
+El APK queda en `xposed/build/outputs/apk/debug/xposed-debug.apk`.
+
+### Qué se necesita para probarlo
+
+1. Un teléfono con **root** y **LSPosed** instalado y activo (Zygisk o Riru).
+2. Instalar `app-debug.apk` (Masap) y `xposed-debug.apk` (Masap Fase 2).
+3. En LSPosed, activar el módulo "Masap Fase 2" y marcar el alcance
+   **WhatsApp** (`com.whatsapp`) y/o **WhatsApp Business** (`com.whatsapp.w4b`).
+4. Forzar la detención de WhatsApp y abrirlo de nuevo.
+5. Probar con un segundo teléfono o cuenta:
+   - Enviar una foto o video de "ver una vez" y abrirlo dos veces.
+   - Escribir y ver desde el otro teléfono si aparece "escribiendo...".
+   - Revisar si el otro teléfono ve tu "última vez" u "en línea".
+   - Leer un mensaje y ver si los ticks azules no aparecen en el otro teléfono.
+   - Publicar un estado desde la otra cuenta, borrarlo y ver si sigue visible.
+6. Revisar el log de LSPosed con el prefijo `Masap:` para ver qué ganchos se
+   instalaron y cuáles fallaron.
+
+Este módulo **no se probó en un dispositivo real** (no hay root ni LSPosed en el
+entorno de compilación). Depende de los textos internos de WhatsApp, así que
+puede romperse con actualizaciones. Usa una cuenta secundaria para las pruebas
+por el riesgo de bloqueo.
+
 ## Cómo funciona
 
 - No es un WhatsApp modificado. No se instala aparte ni toca la app oficial.
@@ -37,8 +89,8 @@ Mínimo de Android: 10 (API 29).
 - Solo guarda lo que llega **después** de activar el permiso. No hay historial
   anterior.
 - Necesita que WhatsApp muestre la vista previa del mensaje en la notificación.
-- No puede capturar mensajes "ver una vez". Eso necesitará la fase 2 (módulo con
-  root).
+- La app sin root no puede capturar mensajes "ver una vez" ni cambiar la
+  privacidad. Eso lo hace el módulo de la fase 2 (con root y LSPosed).
 - El guardador de estados solo ve los estados que WhatsApp ya guardó en
   `.Statuses` (es decir, los que ya viste). Al cambiar de carpeta se reinicia la
   lista de archivos copiados, pero no se borra lo que ya está en la galería.
@@ -73,6 +125,18 @@ app/src/main/java/com/masap/app/
     ├── Format.kt
     ├── PinDialogs.kt
     └── theme/Theme.kt
+
+xposed/src/main/java/com/masap/xposed/
+├── MasapXposed.kt               Entrada LSPosed: carga la configuración y los ganchos
+├── DexFinder.kt                 Búsqueda de clases/métodos de WhatsApp con DexKit
+├── ModulePrefs.kt               Nombres de preferencias y claves
+├── SettingsActivity.kt          Pantalla de interruptores del módulo
+└── hooks/
+    ├── ViewOnceHook.kt          Ver una vez sin límite
+    ├── TypingHook.kt            Ocultar escribiendo/grabando
+    ├── LastSeenHook.kt          Ocultar última vez/en línea
+    ├── TicksHook.kt             Ocultar ticks azules
+    └── StatusAntiRevokeHook.kt  Conservar estados borrados
 ```
 
 ## Añadir un plugin

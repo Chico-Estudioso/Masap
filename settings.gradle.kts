@@ -11,8 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven(url = "https://api.xposed.info/")
     }
 }
 
 rootProject.name = "Masap"
 include(":app")
+include(":xposed")
